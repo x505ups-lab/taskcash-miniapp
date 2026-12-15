@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskCash - مشاهدة الإعلان</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+      box-sizing: border-box;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      background: #22c55e;
+      color: #052e16;
+      cursor: pointer;
+      margin-top: 16px;
+    }
+    button:disabled {
+      background: #475569;
+      color: #cbd5e1;
+      cursor: not-allowed;
+    }
+    #status {
+      margin-top: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>إعلان فيديو مكافئ</h2>
+    <p id="status">اضغط على الزر لبدء مشاهدة إعلان الفيديو والحصول على المكافأة.</p>
+    <button id="watchBtn">مشاهدة الإعلان الآن</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    // ضع هنا الـ Block ID الخاص بوحدة Reward في AdsGram بمجرد إنشائها
+    const BLOCK_ID = "YOUR_REWARD_BLOCK_ID";
+
+    // رابط السيرفر الخلفي لإضافة الرصيد (سنربطه لاحقاً بعد تجهيز الإعلان)
+    const REWARD_WEBHOOK_URL = "";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const userId =
+      urlParams.get("user_id") ||
+      tg?.initDataUnsafe?.user?.id ||
+      null;
+
+    const watchBtn = document.getElementById("watchBtn");
+    const statusEl = document.getElementById("status");
+
+    const adController = window.Adsgram?.init({ blockId: BLOCK_ID });
+
+    async function sendRewardToServer(result) {
+      if (!REWARD_WEBHOOK_URL) {
+        statusEl.textContent = "تم إكمال مشاهدة الإعلان بنجاح! (اربط رابط السيرفر لإضافة الرصيد تلقائياً)";
+        return;
+      }
+
+      statusEl.textContent = "جاري تأكيد المكافأة وإضافة الرصيد...";
+      try {
+        const res = await fetch(REWARD_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_id: userId,
+            init_data: tg?.initData || "",
+            block_id: BLOCK_ID,
+            reward_result: result || null
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          statusEl.textContent = "تمت إضافة المكافأة إلى رصيدك بنجاح!";
+        } else {
+          statusEl.textContent = data.message || "تمت المشاهدة، جارٍ مراجعة الرصيد.";
+        }
+      } catch (err) {
+        statusEl.textContent = "تمت المشاهدة، لكن تعذر الاتصال بالسيرفر حالياً.";
+      }
+    }
+
+    watchBtn.addEventListener("click", async () => {
+      if (!adController) {
+        statusEl.textContent = "تعذر تحميل مكتبة AdsGram، تأكد من الاتصال بالإنترنت.";
+        return;
+      }
+
+      watchBtn.disabled = true;
+      statusEl.textContent = "جاري تحميل إعلان الفيديو...";
+
+      try {
+        const result = await adController.show();
+        await sendRewardToServer(result);
+      } catch (err) {
+        statusEl.textContent = "لم يكتمل الإعلان أو لا يوجد إعلان فيديو متاح حالياً.";
+      } finally {
+        watchBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
