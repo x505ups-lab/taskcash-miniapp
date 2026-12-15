@@ -109,8 +109,9 @@
           statusEl.textContent = data.message || "تمت المشاهدة، جارٍ مراجعة الرصيد.";
         }
       } catch (err) {
-        statusEl.textContent = "تمت المشاهدة، لكن تعذر الاتصال بالسيرفر حالياً.";
-      }
+  const errMsg = err?.message || err?.description || JSON.stringify(err) || "لا يوجد إعلان متاح حالياً";
+  statusEl.textContent = "تعذر تشغيل الإعلان: " + errMsg;
+}
     }
 
     watchBtn.addEventListener("click", async () => {
