@@ -47,15 +47,19 @@
   <p id="status"></p>
 
   <script>
+    // ضع هنا رابط سيرفر webhook_server.py العام (مثال: https://your-domain.com)
+    // إذا كانت الصفحة تفتح من نفس السيرفر مباشرة، اتركه فارغاً ""
+    const API_BASE = "";
+
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
       tg.expand();
     }
 
-    const buttons = document.querySelectorAll("button");
     const say = (t) => { document.getElementById("status").textContent = t; };
-    const api = (url, options = {}) => fetch(url, {
+    const apiUrl = (path) => (API_BASE ? API_BASE.replace(/\/+$/, "") : "") + path;
+    const api = (path, options = {}) => fetch(apiUrl(path), {
       ...options,
       headers: {
         "Content-Type": "application/json",
@@ -65,33 +69,37 @@
 
     const show = {};
 
-    fetch("/api/config")
-      .then((r) => r.json())
-      .then((c) => {
-        const monetagZone = String(c.monetag || "12505268");
-        const adsgramBlock = String(c.adsgram || "65734");
-
-        const s = document.createElement("script");
-        s.src = "https://libtl.com/sdk.js";
-        s.dataset.zone = monetagZone;
-        s.dataset.sdk = "show_" + monetagZone;
-        s.onload = () => {
-          const fnName = "show_" + monetagZone;
-          if (typeof window[fnName] === "function") {
-            show.monetag = (id) => window[fnName]({ ymid: id });
-            document.getElementById("btnMonetag").disabled = false;
-          }
-        };
-        document.head.append(s);
-
-        if (window.Adsgram && typeof window.Adsgram.init === "function") {
-          const ad = window.Adsgram.init({ blockId: adsgramBlock });
-          show.adsgram = () => ad.show();
-          document.getElementById("btnAdsgram").disabled = false;
+    function initProviders(monetagZone, adsgramBlock) {
+      const s = document.createElement("script");
+      s.src = "https://libtl.com/sdk.js";
+      s.dataset.zone = String(monetagZone);
+      s.dataset.sdk = "show_" + monetagZone;
+      s.onload = () => {
+        const fnName = "show_" + monetagZone;
+        if (typeof window[fnName] === "function") {
+          show.monetag = (id) => window[fnName]({ ymid: id });
+          document.getElementById("btnMonetag").disabled = false;
         }
+      };
+      document.head.append(s);
+
+      if (window.Adsgram && typeof window.Adsgram.init === "function") {
+        const ad = window.Adsgram.init({ blockId: String(adsgramBlock) });
+        show.adsgram = () => ad.show();
+        document.getElementById("btnAdsgram").disabled = false;
+      }
+    }
+
+    fetch(apiUrl("/api/config"))
+      .then((r) => {
+        if (!r.ok) throw new Error("bad status");
+        return r.json();
+      })
+      .then((c) => {
+        initProviders(c.monetag || "12505268", c.adsgram || "65734");
       })
       .catch(() => {
-        say("تعذر تحميل إعدادات الإعلانات من السيرفر.");
+        say("⚠️ تعذر الوصول إلى /api/config من السيرفر؛ تأكد من رابط API_BASE ومن أن السيرفر يعمل على HTTPS.");
       });
 
     async function watch(network) {
@@ -120,31 +128,19 @@
       say("لسه التأكيد موصلش، راجع رصيدك بعد شوية");
     }
 
-    buttons.forEach((b) => {
+    document.querySelectorAll("button").forEach((b) => {
       b.onclick = async () => {
-        const was = [...buttons].map((x) => x.disabled);
-        buttons.forEach((x) => { x.disabled = true; });
+        const btns = [...document.querySelectorAll("button")];
+        const was = btns.map((x) => x.disabled);
+        btns.forEach((x) => { x.disabled = true; });
         try {
           await watch(b.dataset.net);
         } catch {
           say("الإعلان مكملش أو مش متاح دلوقتي");
         }
-        buttons.forEach((x, i) => { x.disabled = was[i]; });
+        btns.forEach((x, i) => { x.disabled = was[i]; });
       };
     });
   </script>
 </body>
 </html>
-```[cite: 14, 17]
-
-### 3. روابط الـ Postback التي ستضعها في لوحتي الشركتين
-استبدل `https://YOUR_SERVER_DOMAIN` برابط السيرفر العام الذي يخدم `webhook_server.py`:
-* **في Monetag (`12505268`):**
-  `https://YOUR_SERVER_DOMAIN/postback/monetag?secret=YOUR_MONETAG_SECRET&reward={reward_event_type}&ymid={ymid}`[cite: 12, 17]
-* **في AdsGram (`65734`):**
-  `https://YOUR_SERVER_DOMAIN/reward/adsgram?secret=YOUR_ADSGRAM_SECRET&userid=[userId]`[cite: 12, 17]
-
----
-
-### نقطة تأكيد مهمة قبل التشغيل:
-في الكود الحالي، مسارات الـ `API` (`fetch("/api/...")`) بتشتغل لما يكون السيرفر نفسه بيخدم الصفحة أو رابط السيرفر العام هو نفسه رابط الميني آب[cite: 14, 17]. هل السيرفر بتاعك دلوقتي له رابط `HTTPS` عام بيوصل له تليجرام وبيوصل له الـ Postback من الخارج، ولا لسه محتاجين نضبط رابط السيرفر العام الأول؟
