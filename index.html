@@ -97,6 +97,7 @@
 
   <script>
     const WEBHOOK_BASE_URL = "http://cash.freesrv.com:17471";
+    const WIDGET_ID = 13927;
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
     if (tg) {
@@ -140,7 +141,7 @@
         const res = await fetch(`${WEBHOOK_BASE_URL}/api/reward-ad`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: userId })
+          body: JSON.stringify({ user_id: userId, widget_id: WIDGET_ID })
         });
         const data = await res.json();
         if (res.ok && data.ok) {
@@ -153,19 +154,40 @@
       }
     }
 
+    let rewardTriggered = false;
+
+    const tadsAd = (window.tads && window.tads.ads && typeof window.tads.ads.init === "function")
+      ? window.tads.ads.init({
+          placement: WIDGET_ID,
+          type: "FULLSCREEN_REWARDED",
+          onShowReward: async () => {
+            rewardTriggered = true;
+            await sendRewardToServer();
+          },
+          onAdsNotFound: () => {
+            setStatus("⚠️ لا يوجد إعلان متاح حالياً، جرّب مرة أخرى لاحقاً.", "err");
+          }
+        })
+      : null;
+
     watchBtn.addEventListener("click", async () => {
       watchBtn.disabled = true;
+      rewardTriggered = false;
       setStatus("جاري تحميل الإعلان...");
 
       try {
-        if (window.TAds && typeof window.TAds.showRewarded === "function") {
-          await window.TAds.showRewarded();
-          await sendRewardToServer();
-        } else if (window.TAds && typeof window.TAds.showAd === "function") {
-          await window.TAds.showAd();
-          await sendRewardToServer();
+        if (tadsAd && typeof tadsAd.then === "function") {
+          const controller = await tadsAd;
+          if (controller && typeof controller.showAd === "function") {
+            await controller.showAd();
+          } else if (typeof controller === "function") {
+            await controller();
+          }
+          if (!rewardTriggered) {
+            setStatus("لم يكتمل عرض الإعلان المكافئ بعد.", "err");
+          }
         } else {
-          setStatus("تم تفعيل سكربت TAds. إذا ظهر لك إعلان، أتمّه ثم اضغط مرة أخرى.", "");
+          setStatus("⚠️ مكتبة TAds لم تُحمّل بعد، تأكد من فتح الصفحة داخل تليجرام.", "err");
         }
       } catch (err) {
         setStatus("تم إلغاء الإعلان أو لم يكتمل.", "err");
