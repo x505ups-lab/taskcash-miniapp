@@ -68,18 +68,17 @@
       padding: 10px 14px;
       display: none;
     }
-    .ad-box {
+    .video-box {
       margin-top: 14px;
       border: 1px solid #334155;
       border-radius: 12px;
       overflow: hidden;
-      background: #0f172a;
+      background: #000000;
       display: none;
     }
-    .ad-box iframe {
+    .video-box video {
       width: 100%;
-      height: 360px;
-      border: 0;
+      max-height: 280px;
       display: block;
     }
     #status {
@@ -93,23 +92,24 @@
 <body>
   <div class="card">
     <h1>🎬 إعلانات TaskCash المكافئة</h1>
-    <p>اضغط على الزر لعرض الإعلان داخل التطبيق المصغر.</p>
+    <p>اضغط على الزر لتشغيل الفيديو داخل التطبيق المصغر.</p>
     <div class="user-badge" id="userBadge">جاري التحقق من الحساب...</div>
 
     <button id="watchBtn" type="button">▶️ مشاهدة إعلان الآن</button>
 
-    <div class="ad-box" id="adBox">
-      <iframe id="adFrame" src="" allow="autoplay; fullscreen"></iframe>
+    <div class="video-box" id="videoBox">
+      <video id="adVideo" controls playsinline preload="metadata"></video>
     </div>
-    <button class="close-btn" id="closeBtn" type="button">✖️ إغلاق الإعلان</button>
+    <button class="close-btn" id="closeBtn" type="button">✖️ إغلاق الفيديو</button>
 
     <div id="status"></div>
   </div>
 
   <script>
-    const AD_URL = "https://bmadss.com/get/?spot_id=2033350&cat=1&subid=1076626231";
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    // ضع هنا رابط فيديو مباشر (.mp4) للتجربة داخل الميني آب
+    const VIDEO_URL = "";
 
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
       tg.expand();
@@ -122,24 +122,31 @@
     const userBadgeEl = document.getElementById("userBadge");
     const watchBtn = document.getElementById("watchBtn");
     const closeBtn = document.getElementById("closeBtn");
-    const adBox = document.getElementById("adBox");
-    const adFrame = document.getElementById("adFrame");
+    const videoBox = document.getElementById("videoBox");
+    const adVideo = document.getElementById("adVideo");
     const statusEl = document.getElementById("status");
 
     userBadgeEl.textContent = userId ? `معرف المستخدم: ${userId}` : "وضع الاختبار";
 
     watchBtn.addEventListener("click", () => {
-      adFrame.src = AD_URL;
-      adBox.style.display = "block";
+      if (!VIDEO_URL) {
+        statusEl.textContent = "أضف رابط فيديو مباشر (.mp4) في VIDEO_URL أولاً للتجربة.";
+        return;
+      }
+      adVideo.src = VIDEO_URL;
+      videoBox.style.display = "block";
       closeBtn.style.display = "block";
-      statusEl.textContent = "تم تحميل الإعلان داخل الميني آب.";
+      statusEl.textContent = "جاري تشغيل الفيديو داخل الميني آب...";
+      adVideo.play().catch(() => {});
     });
 
     closeBtn.addEventListener("click", () => {
-      adFrame.src = "";
-      adBox.style.display = "none";
+      adVideo.pause();
+      adVideo.removeAttribute("src");
+      adVideo.load();
+      videoBox.style.display = "none";
       closeBtn.style.display = "none";
-      statusEl.textContent = "تم إغلاق الإعلان.";
+      statusEl.textContent = "تم إغلاق الفيديو.";
     });
   </script>
 </body>
