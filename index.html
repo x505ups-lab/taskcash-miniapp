@@ -2,150 +2,149 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>إعلانات TaskCash المكافئة</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TaskCash</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="//libtl.com/sdk.js" data-zone="12507471" data-sdk="show_12507471"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <style>
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      padding: 24px;
       background: #0f172a;
       color: #f8fafc;
-      padding: 20px;
-    }
-    .card {
-      width: 100%;
-      max-width: 420px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       text-align: center;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-    }
-    h1 {
-      margin: 0 0 10px;
-      font-size: 22px;
-    }
-    p {
-      margin: 0 0 18px;
-      color: #cbd5e1;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-    .user-badge {
-      display: inline-block;
-      background: #0f172a;
-      border: 1px solid #334155;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      color: #94a3b8;
-      margin-bottom: 18px;
     }
     button {
       width: 100%;
+      max-width: 420px;
+      margin: 8px 0;
+      padding: 15px;
       border: 0;
       border-radius: 12px;
-      padding: 14px 18px;
+      background: #16a34a;
+      color: #fff;
       font-size: 16px;
       font-weight: 700;
       cursor: pointer;
-      background: #16a34a;
-      color: #ffffff;
-      transition: opacity 0.2s ease, transform 0.1s ease;
-    }
-    button:active {
-      transform: scale(0.99);
     }
     button:disabled {
-      opacity: 0.6;
+      opacity: 0.5;
       cursor: not-allowed;
     }
     #status {
-      margin-top: 16px;
-      min-height: 22px;
+      margin-top: 14px;
       font-size: 14px;
-      line-height: 1.5;
-      color: #e2e8f0;
-    }
-    .ok {
-      color: #4ade80 !important;
-    }
-    .err {
-      color: #f87171 !important;
+      line-height: 1.6;
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>🎬 إعلانات TaskCash المكافئة</h1>
-    <p>اضغط على الزر بالأسفل لعرض الإعلان المكافئ داخل التطبيق المصغر.</p>
-    <div class="user-badge" id="userBadge">جاري التحقق من الحساب...</div>
-
-    <button id="watchBtn" type="button">▶️ مشاهدة إعلان الآن</button>
-    <div id="status"></div>
-  </div>
+  <h2>🎬 شاهد واكسب</h2>
+  <button id="btnMonetag" data-net="monetag" disabled>إعلان 1 (Monetag)</button>
+  <button id="btnAdsgram" data-net="adsgram" disabled>إعلان 2 (AdsGram)</button>
+  <p id="status"></p>
 
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-
     if (tg) {
       tg.ready();
       tg.expand();
     }
 
-    function getUserId() {
-      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
-        return tg.initDataUnsafe.user.id;
+    const buttons = document.querySelectorAll("button");
+    const say = (t) => { document.getElementById("status").textContent = t; };
+    const api = (url, options = {}) => fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Init-Data": tg ? tg.initData : ""
       }
-      const params = new URLSearchParams(window.location.search);
-      const qId = params.get("user_id");
-      return qId ? Number(qId) : null;
+    });
+
+    const show = {};
+
+    fetch("/api/config")
+      .then((r) => r.json())
+      .then((c) => {
+        const monetagZone = String(c.monetag || "12505268");
+        const adsgramBlock = String(c.adsgram || "65734");
+
+        const s = document.createElement("script");
+        s.src = "https://libtl.com/sdk.js";
+        s.dataset.zone = monetagZone;
+        s.dataset.sdk = "show_" + monetagZone;
+        s.onload = () => {
+          const fnName = "show_" + monetagZone;
+          if (typeof window[fnName] === "function") {
+            show.monetag = (id) => window[fnName]({ ymid: id });
+            document.getElementById("btnMonetag").disabled = false;
+          }
+        };
+        document.head.append(s);
+
+        if (window.Adsgram && typeof window.Adsgram.init === "function") {
+          const ad = window.Adsgram.init({ blockId: adsgramBlock });
+          show.adsgram = () => ad.show();
+          document.getElementById("btnAdsgram").disabled = false;
+        }
+      })
+      .catch(() => {
+        say("تعذر تحميل إعدادات الإعلانات من السيرفر.");
+      });
+
+    async function watch(network) {
+      const res = await api("/api/ad-session", {
+        method: "POST",
+        body: JSON.stringify({ network })
+      });
+      const data = await res.json();
+      if (!res.ok) return say(data.message || "تعذر بدء جلسة الإعلان.");
+
+      if (typeof show[network] !== "function") {
+        return say("وحدة الإعلان غير جاهزة حالياً.");
+      }
+
+      await show[network](data.id);
+      say("جاري تأكيد المشاهدة...");
+
+      for (let i = 0; i < 10; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const stRes = await api("/api/ad-status/" + data.id);
+        const st = await stRes.json();
+        if (st.status === "paid") {
+          return say("✅ اتضافت المكافأة لرصيدك");
+        }
+      }
+      say("لسه التأكيد موصلش، راجع رصيدك بعد شوية");
     }
 
-    const userId = getUserId();
-    const userBadgeEl = document.getElementById("userBadge");
-    const watchBtn = document.getElementById("watchBtn");
-    const statusEl = document.getElementById("status");
-
-    if (userId) {
-      userBadgeEl.textContent = `معرف المستخدم: ${userId}`;
-    } else {
-      userBadgeEl.textContent = "لم يتم اكتشاف معرف المستخدم من تليجرام";
-    }
-
-    function setStatus(msg, type = "") {
-      statusEl.textContent = msg;
-      statusEl.className = type;
-    }
-
-    watchBtn.addEventListener("click", async () => {
-      if (typeof window.show_12507471 !== "function") {
-        setStatus("⚠️ أداة إعلانات Monetag لم تُحمّل بعد، جرّب إعادة فتح الميني آب.", "err");
-        return;
-      }
-
-      watchBtn.disabled = true;
-      setStatus("جاري تحميل وعرض الإعلان...");
-
-      try {
-        await window.show_12507471();
-        setStatus("✅ تم إكمال مشاهدة الإعلان بنجاح!", "ok");
-      } catch (err) {
-        setStatus("تم إغلاق الإعلان أو لم يكتمل.", "err");
-      } finally {
-        watchBtn.disabled = false;
-      }
+    buttons.forEach((b) => {
+      b.onclick = async () => {
+        const was = [...buttons].map((x) => x.disabled);
+        buttons.forEach((x) => { x.disabled = true; });
+        try {
+          await watch(b.dataset.net);
+        } catch {
+          say("الإعلان مكملش أو مش متاح دلوقتي");
+        }
+        buttons.forEach((x, i) => { x.disabled = was[i]; });
+      };
     });
   </script>
 </body>
 </html>
+```[cite: 14, 17]
+
+### 3. روابط الـ Postback التي ستضعها في لوحتي الشركتين
+استبدل `https://YOUR_SERVER_DOMAIN` برابط السيرفر العام الذي يخدم `webhook_server.py`:
+* **في Monetag (`12505268`):**
+  `https://YOUR_SERVER_DOMAIN/postback/monetag?secret=YOUR_MONETAG_SECRET&reward={reward_event_type}&ymid={ymid}`[cite: 12, 17]
+* **في AdsGram (`65734`):**
+  `https://YOUR_SERVER_DOMAIN/reward/adsgram?secret=YOUR_ADSGRAM_SECRET&userid=[userId]`[cite: 12, 17]
+
+---
+
+### نقطة تأكيد مهمة قبل التشغيل:
+في الكود الحالي، مسارات الـ `API` (`fetch("/api/...")`) بتشتغل لما يكون السيرفر نفسه بيخدم الصفحة أو رابط السيرفر العام هو نفسه رابط الميني آب[cite: 14, 17]. هل السيرفر بتاعك دلوقتي له رابط `HTTPS` عام بيوصل له تليجرام وبيوصل له الـ Postback من الخارج، ولا لسه محتاجين نضبط رابط السيرفر العام الأول؟
