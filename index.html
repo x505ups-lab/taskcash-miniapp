@@ -3,131 +3,172 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TaskCash - مشاهدة الإعلان</title>
+  <title>إعلانات TaskCash المكافئة</title>
+  <script src="https://w.tads.me/widget.js" data-app="app_IzkTscphA2Gd3Re"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
     body {
       margin: 0;
-      padding: 24px;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+      min-height: 100vh;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
-      text-align: center;
-      box-sizing: border-box;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 20px;
     }
     .card {
+      width: 100%;
+      max-width: 420px;
       background: #1e293b;
+      border: 1px solid #334155;
       border-radius: 16px;
       padding: 24px;
-      max-width: 380px;
-      width: 100%;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 22px;
+    }
+    p {
+      margin: 0 0 18px;
+      color: #cbd5e1;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .user-badge {
+      display: inline-block;
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 18px;
     }
     button {
       width: 100%;
-      padding: 14px;
-      font-size: 16px;
-      font-weight: bold;
-      border: none;
+      border: 0;
       border-radius: 12px;
-      background: #22c55e;
-      color: #052e16;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 700;
       cursor: pointer;
-      margin-top: 16px;
+      background: #16a34a;
+      color: #ffffff;
+      transition: opacity 0.2s ease, transform 0.1s ease;
+    }
+    button:active {
+      transform: scale(0.99);
     }
     button:disabled {
-      background: #475569;
-      color: #cbd5e1;
+      opacity: 0.6;
       cursor: not-allowed;
     }
     #status {
       margin-top: 16px;
+      min-height: 22px;
       font-size: 14px;
-      line-height: 1.6;
-      color: #cbd5e1;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .ok {
+      color: #4ade80 !important;
+    }
+    .err {
+      color: #f87171 !important;
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>إعلان فيديو مكافئ</h2>
-    <p id="status">اضغط على الزر لبدء مشاهدة إعلان الفيديو والحصول على المكافأة.</p>
-    <button id="watchBtn">مشاهدة الإعلان الآن</button>
+    <h1>🎬 إعلانات TaskCash المكافئة</h1>
+    <p>اضغط على الزر بالأسفل لعرض الإعلان، وبعد إكماله سيتم إرسال المكافأة إلى رصيدك في البوت.</p>
+    <div class="user-badge" id="userBadge">جاري التحقق من الحساب...</div>
+
+    <button id="watchBtn" type="button">▶️ مشاهدة إعلان الآن</button>
+    <div id="status"></div>
   </div>
 
   <script>
-    const tg = window.Telegram?.WebApp;
+    const WEBHOOK_BASE_URL = "http://cash.freesrv.com:17471";
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
     if (tg) {
       tg.ready();
       tg.expand();
     }
 
-    // ضع هنا الـ Block ID الخاص بوحدة Reward في AdsGram بمجرد إنشائها
-    const BLOCK_ID = "65734";
-    // رابط السيرفر الخلفي لإضافة الرصيد (سنربطه لاحقاً بعد تجهيز الإعلان)
-    const REWARD_WEBHOOK_URL = "";
+    function getUserId() {
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+        return tg.initDataUnsafe.user.id;
+      }
+      const params = new URLSearchParams(window.location.search);
+      const qId = params.get("user_id");
+      return qId ? Number(qId) : null;
+    }
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const userId =
-      urlParams.get("user_id") ||
-      tg?.initDataUnsafe?.user?.id ||
-      null;
-
+    const userId = getUserId();
+    const userBadgeEl = document.getElementById("userBadge");
     const watchBtn = document.getElementById("watchBtn");
     const statusEl = document.getElementById("status");
 
-    const adController = window.Adsgram?.init({ blockId: BLOCK_ID });
+    if (userId) {
+      userBadgeEl.textContent = `معرف المستخدم: ${userId}`;
+    } else {
+      userBadgeEl.textContent = "لم يتم اكتشاف معرف المستخدم من تليجرام";
+    }
 
-    async function sendRewardToServer(result) {
-      if (!REWARD_WEBHOOK_URL) {
-        statusEl.textContent = "تم إكمال مشاهدة الإعلان بنجاح! (اربط رابط السيرفر لإضافة الرصيد تلقائياً)";
+    function setStatus(msg, type = "") {
+      statusEl.textContent = msg;
+      statusEl.className = type;
+    }
+
+    async function sendRewardToServer() {
+      if (!userId) {
+        setStatus("تعذر تحديد معرف المستخدم. افتح الصفحة من داخل البوت.", "err");
         return;
       }
 
-      statusEl.textContent = "جاري تأكيد المكافأة وإضافة الرصيد...";
+      setStatus("جاري تأكيد المكافأة مع السيرفر...");
       try {
-        const res = await fetch(REWARD_WEBHOOK_URL, {
+        const res = await fetch(`${WEBHOOK_BASE_URL}/api/reward-ad`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: userId,
-            init_data: tg?.initData || "",
-            block_id: BLOCK_ID,
-            reward_result: result || null
-          })
+          body: JSON.stringify({ user_id: userId })
         });
         const data = await res.json();
         if (res.ok && data.ok) {
-          statusEl.textContent = "تمت إضافة المكافأة إلى رصيدك بنجاح!";
+          setStatus(`✅ ${data.message} (+${data.reward})`, "ok");
         } else {
-          statusEl.textContent = data.message || "تمت المشاهدة، جارٍ مراجعة الرصيد.";
+          setStatus(`⚠️ ${data.message || "تعذر إضافة المكافأة."}`, "err");
         }
       } catch (err) {
-  const errMsg = err?.message || err?.description || JSON.stringify(err) || "لا يوجد إعلان متاح حالياً";
-  statusEl.textContent = "تعذر تشغيل الإعلان: " + errMsg;
-}
+        setStatus("❌ تعذر الاتصال بسيرفر المكافآت.", "err");
+      }
     }
 
     watchBtn.addEventListener("click", async () => {
-      if (!adController) {
-        statusEl.textContent = "تعذر تحميل مكتبة AdsGram، تأكد من الاتصال بالإنترنت.";
-        return;
-      }
-
       watchBtn.disabled = true;
-      statusEl.textContent = "جاري تحميل إعلان الفيديو...";
+      setStatus("جاري تحميل الإعلان...");
 
       try {
-        const result = await adController.show();
-        await sendRewardToServer(result);
+        if (window.TAds && typeof window.TAds.showRewarded === "function") {
+          await window.TAds.showRewarded();
+          await sendRewardToServer();
+        } else if (window.TAds && typeof window.TAds.showAd === "function") {
+          await window.TAds.showAd();
+          await sendRewardToServer();
+        } else {
+          setStatus("تم تفعيل سكربت TAds. إذا ظهر لك إعلان، أتمّه ثم اضغط مرة أخرى.", "");
+        }
       } catch (err) {
-        statusEl.textContent = "لم يكتمل الإعلان أو لا يوجد إعلان فيديو متاح حالياً.";
+        setStatus("تم إلغاء الإعلان أو لم يكتمل.", "err");
       } finally {
         watchBtn.disabled = false;
       }
