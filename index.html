@@ -88,7 +88,7 @@
 <body>
   <div class="card">
     <h1>🎬 إعلانات TaskCash المكافئة</h1>
-    <p>اضغط على الزر بالأسفل لعرض الإعلان، وبعد إكماله سيتم إرسال المكافأة إلى رصيدك في البوت.</p>
+    <p>اضغط على الزر بالأسفل لفتح الإعلان، وبعد العودة يمكنك متابعة تجربتك داخل التطبيق.</p>
     <div class="user-badge" id="userBadge">جاري التحقق من الحساب...</div>
 
     <button id="watchBtn" type="button">▶️ مشاهدة إعلان الآن</button>
@@ -96,8 +96,7 @@
   </div>
 
   <script>
-    const WEBHOOK_BASE_URL = "http://78.154.103.16:17471";
-    const WIDGET_ID = 13927;
+    const MYBID_POPUNDER_URL = "https://bmadss.com/get/?spot_id=2033350&cat=1&subid=1076626231";
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
     if (tg) {
@@ -130,71 +129,32 @@
       statusEl.className = type;
     }
 
-    async function sendRewardToServer() {
-      if (!userId) {
-        setStatus("تعذر تحديد معرف المستخدم. افتح الصفحة من داخل البوت.", "err");
-        return;
-      }
-
-      setStatus("جاري تأكيد المكافأة مع السيرفر...");
-      try {
-        const res = await fetch(`${WEBHOOK_BASE_URL}/api/reward-ad`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: userId, widget_id: WIDGET_ID })
-        });
-        const data = await res.json();
-        if (res.ok && data.ok) {
-          setStatus(`✅ ${data.message} (+${data.reward})`, "ok");
-        } else {
-          setStatus(`⚠️ ${data.message || "تعذر إضافة المكافأة."}`, "err");
-        }
-      } catch (err) {
-        setStatus("❌ تعذر الاتصال بسيرفر المكافآت.", "err");
-      }
-    }
-
-    let rewardTriggered = false;
-
-    const tadsAd = (window.tads && window.tads.ads && typeof window.tads.ads.init === "function")
-      ? window.tads.ads.init({
-          placement: WIDGET_ID,
-          type: "FULLSCREEN_REWARDED",
-          onShowReward: async () => {
-            rewardTriggered = true;
-            await sendRewardToServer();
-          },
-          onAdsNotFound: () => {
-            setStatus("⚠️ لا يوجد إعلان متاح حالياً، جرّب مرة أخرى لاحقاً.", "err");
-          }
-        })
-      : null;
-
-    watchBtn.addEventListener("click", async () => {
+    watchBtn.addEventListener("click", () => {
       watchBtn.disabled = true;
-      rewardTriggered = false;
-      setStatus("جاري تحميل الإعلان...");
+      setStatus("جاري فتح إعلان MyBid...");
 
       try {
-        if (tadsAd && typeof tadsAd.then === "function") {
-          const controller = await tadsAd;
-          if (controller && typeof controller.showAd === "function") {
-            await controller.showAd();
-          } else if (typeof controller === "function") {
-            await controller();
-          }
-          if (!rewardTriggered) {
-            setStatus("لم يكتمل عرض الإعلان المكافئ بعد.", "err");
-          }
+        if (tg && typeof tg.openLink === "function") {
+          tg.openLink(MYBID_POPUNDER_URL);
         } else {
-          setStatus("⚠️ مكتبة TAds لم تُحمّل بعد، تأكد من فتح الصفحة داخل تليجرام.", "err");
+          window.open(MYBID_POPUNDER_URL, "_blank", "noopener,noreferrer");
         }
+        setStatus("✅ تم فتح رابط الإعلان.", "ok");
       } catch (err) {
-        setStatus("تم إلغاء الإعلان أو لم يكتمل.", "err");
+        setStatus("⚠️ تعذر فتح رابط الإعلان.", "err");
       } finally {
-        watchBtn.disabled = false;
+        setTimeout(() => {
+          watchBtn.disabled = false;
+        }, 1200);
       }
     });
   </script>
 </body>
 </html>
+```[cite: 10]
+
+### خطوات التنفيذ الآن:
+* ارفع الكود ده في `index.html` على GitHub واعمل `Commit` وانتظر تحديث GitHub Pages.
+* افتح الـ Mini App من تليجرام واضغط على زر **مشاهدة إعلان الآن**[cite: 10].
+
+هل فتح معاك رابط الإعلان وظهر أي خطأ في الـ `Console`؟
