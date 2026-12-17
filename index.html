@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TeleShort - Mini App</title>
+    <title>TaskCash - Mini App</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src='//libtl.com/sdk.js' data-zone='11515208' data-sdk='show_11515208'></script>
+    <!-- Monetag SDK -->
+    <script src='//libtl.com/sdk.js' data-zone='12505268' data-sdk='show_12505268'></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     
     <style>
@@ -26,7 +27,6 @@
         .fade-in { animation: fadeIn 0.3s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         
-        /* Custom Select Styling */
         select { -webkit-appearance: none; -moz-appearance: none; appearance: none; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="%2394a3b8" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>') no-repeat right 10px center; background-size: 20px; }
     </style>
 </head>
@@ -35,7 +35,7 @@
     <!-- LOADING SCREEN -->
     <div id="ui-loading" class="fixed inset-0 flex flex-col items-center justify-center bg-[#0f172a] z-50">
         <i class="fa-solid fa-bolt text-5xl text-indigo-500 mb-4 animate-pulse"></i>
-        <h2 class="text-2xl font-bold text-white mb-2" id="loading-title">TeleShort</h2>
+        <h2 class="text-2xl font-bold text-white mb-2" id="loading-title">TaskCash</h2>
         <p class="text-slate-400 text-sm" id="loading-text">Connecting to servers...</p>
     </div>
 
@@ -65,7 +65,7 @@
         <header class="flex items-center justify-between p-4 glass-panel m-4 sticky top-4 z-30">
             <div class="flex items-center space-x-3">
                 <div class="w-11 h-11 rounded-full primary-gradient flex items-center justify-center shadow-lg"><i class="fa-solid fa-bolt text-white text-lg"></i></div>
-                <div><h1 class="font-bold text-lg text-white leading-tight">TeleShort</h1><p class="text-[11px] text-indigo-300" id="user-greeting">Loading...</p></div>
+                <div><h1 class="font-bold text-lg text-white leading-tight">TaskCash</h1><p class="text-[11px] text-indigo-300" id="user-greeting">Loading...</p></div>
             </div>
             <div class="flex items-center space-x-2 bg-slate-800/80 py-2 px-4 rounded-full border border-slate-700 shadow-inner">
                 <i class="fa-solid fa-wallet text-emerald-400"></i><span class="font-bold text-sm text-emerald-400" id="header-balance">$0.00</span>
@@ -159,7 +159,6 @@
             <div id="page-wallet" class="page-content hidden mx-4 mb-6 fade-in">
                 <h2 class="text-xl font-bold mb-4 text-white"><i class="fa-solid fa-wallet text-emerald-400 mr-2"></i> My Wallet</h2>
                 
-                <!-- Balance Box -->
                 <div class="glass-panel p-8 mb-6 text-center border border-emerald-500/30 bg-gradient-to-br from-emerald-900/20 to-transparent relative overflow-hidden">
                     <i class="fa-solid fa-coins absolute -right-6 -bottom-6 text-8xl text-emerald-500/10"></i>
                     <div class="text-sm text-emerald-200 mb-2 font-medium">Available Balance</div>
@@ -167,14 +166,12 @@
                     <div class="text-xs text-slate-400 mb-6">Minimum Withdrawal: <span id="min-withdraw-display" class="font-bold text-white">$5.00</span></div>
                 </div>
 
-                <!-- Withdrawal Form -->
                 <div class="glass-panel p-6 mb-6 border border-slate-700">
                     <h3 class="font-bold text-sm text-white mb-4 uppercase tracking-wider border-b border-slate-700 pb-2">Request Payout</h3>
                     
                     <div class="mb-4">
                         <label class="block text-xs font-bold text-slate-400 mb-2">Select Payment Method</label>
                         <select id="withdraw-method" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-3 text-sm focus:outline-none focus:border-indigo-500">
-                            <!-- Populated dynamically -->
                             <option value="">Loading methods...</option>
                         </select>
                     </div>
@@ -194,7 +191,6 @@
                     </button>
                 </div>
 
-                <!-- History -->
                 <h3 class="font-bold text-sm text-slate-300 mb-3 px-2"><i class="fa-solid fa-clock-rotate-left mr-2"></i> Payout History</h3>
                 <div id="withdrawal-history-list" class="space-y-3">
                     <div class="glass-panel p-6 text-center text-slate-500 text-xs">No transactions yet.</div>
@@ -237,8 +233,6 @@
                         <i class="fa-solid fa-chevron-right text-xs text-slate-600"></i>
                     </a>
                 </div>
-
-                <div class="text-center text-[10px] text-slate-500 mt-8 mb-2">Developed & Maintained by <span class="font-bold text-indigo-400">WebApp Sikho</span></div>
             </div>
         </div>
 
@@ -273,12 +267,12 @@
 
     <script>
         // --- API CONFIGURATION ---
-        const SUPABASE_URL = '--------'; 
-        const SUPABASE_ANON_KEY = '-----------';
-        const VERCEL_API_URL = 'https://exmple.vercel.app/api'; 
-        
-        const BOT_USERNAME = 'TeleShortLink_bot'; 
-        const APP_SHORT_NAME = 'TeleShortLink'; 
+        const SUPABASE_URL = 'https://uvrmwsbqsizkhugvpbcr.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_secret_9mBcO2eVNUZ_rhhMLuSDmg_bHkoiFv5';
+        const VERCEL_API_URL = 'https://YOUR-VERCEL-PROJECT.vercel.app/api';
+
+        const BOT_USERNAME = 'YOUR_BOT_USERNAME_WITHOUT_AT';
+        const APP_SHORT_NAME = 'YOUR_MINI_APP_SHORT_NAME';
 
         let dbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         let currentUserData = null;
@@ -313,11 +307,10 @@
             try {
                 await loadAdminSettings();
 
-                // Check Maintenance Mode
                 if (adminSettings.maintenance_mode) {
                     document.getElementById('ui-loading').classList.add('hidden');
                     document.getElementById('ui-maintenance').classList.remove('hidden');
-                    return; // Stop app execution
+                    return;
                 }
 
                 let startParam = tg.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('link');
@@ -377,10 +370,8 @@
         }
 
         function setupDashboard() {
-            // Popup
             document.getElementById('warning-popup').classList.remove('hidden');
             
-            // Header Info
             const u = tg.initDataUnsafe?.user;
             if(u) {
                 document.getElementById('user-greeting').innerText = `Hello, ${u.first_name}!`;
@@ -390,7 +381,6 @@
                 document.getElementById('referral-link-display').innerText = `https://t.me/${BOT_USERNAME}/${APP_SHORT_NAME}?startapp=ref_${u.id}`;
             }
 
-            // Stats
             document.getElementById('header-balance').innerText = `$${parseFloat(currentUserData.balance || 0).toFixed(2)}`;
             document.getElementById('wallet-balance-page').innerText = `$${parseFloat(currentUserData.balance || 0).toFixed(2)}`;
             document.getElementById('stat-today-earn').innerText = `$${parseFloat(currentUserData.today_earnings || 0).toFixed(4)}`;
@@ -399,13 +389,11 @@
             document.getElementById('refer-commission').innerText = `${adminSettings.refer_percent || 10}%`;
             document.getElementById('min-withdraw-display').innerText = `$${parseFloat(adminSettings.min_withdraw || 5).toFixed(2)}`;
 
-            // Profile Links
             if(adminSettings.tg_channel_url) { document.getElementById('link-tg').href = adminSettings.tg_channel_url; document.getElementById('link-tg').classList.remove('hidden'); document.getElementById('link-tg').classList.add('flex'); }
             if(adminSettings.yt_channel_url) { document.getElementById('link-yt').href = adminSettings.yt_channel_url; document.getElementById('link-yt').classList.remove('hidden'); document.getElementById('link-yt').classList.add('flex'); if(adminSettings.tg_channel_url) document.getElementById('div-line-yt').classList.remove('hidden'); }
             if(adminSettings.privacy_url) { document.getElementById('link-privacy').href = adminSettings.privacy_url; document.getElementById('link-privacy').classList.remove('hidden'); document.getElementById('link-privacy').classList.add('flex'); }
             if(adminSettings.terms_url) { document.getElementById('link-terms').href = adminSettings.terms_url; document.getElementById('link-terms').classList.remove('hidden'); document.getElementById('link-terms').classList.add('flex'); }
 
-            // Withdraw Select Methods
             const methods = (adminSettings.payment_methods || "UPI").split(',');
             const sel = document.getElementById('withdraw-method');
             sel.innerHTML = '<option value="">Choose Method...</option>';
@@ -415,7 +403,6 @@
                 sel.appendChild(opt);
             });
 
-            // Listeners
             document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', function() { switchPage(this.getAttribute('data-target')); }));
             
             document.getElementById('btn-shorten').addEventListener('click', async function() {
@@ -440,7 +427,6 @@
             generateDateReport(); fetchReferralDetails();
         }
 
-        // --- WITHDRAWAL LOGIC ---
         window.submitWithdrawal = async function() {
             const method = document.getElementById('withdraw-method').value;
             const details = document.getElementById('withdraw-details').value.trim();
@@ -458,16 +444,14 @@
 
             try {
                 const newBal = bal - amount;
-                // 1. Deduct Balance
                 await dbClient.from('users').update({ balance: newBal }).eq('id', currentUserData.id);
-                // 2. Insert Request
                 await dbClient.from('withdrawals').insert([{
                     user_id: currentUserData.id,
                     username: tg.initDataUnsafe?.user?.username || tg.initDataUnsafe?.user?.first_name || 'User',
                     amount: amount, method: method, details: details, status: 'pending'
                 }]);
 
-                currentUserData.balance = newBal; // Update local
+                currentUserData.balance = newBal;
                 document.getElementById('header-balance').innerText = `$${newBal.toFixed(2)}`;
                 document.getElementById('wallet-balance-page').innerText = `$${newBal.toFixed(2)}`;
                 document.getElementById('withdraw-amount').value = '';
@@ -507,7 +491,6 @@
             } catch(e) {}
         }
 
-        // --- FETCH LINKS & REPORT ---
         async function loadLinks() {
             const list = document.getElementById('links-list');
             try {
@@ -594,7 +577,7 @@
         }
 
         function checkAdBlocker(btn, timerEl) {
-            if (typeof show_11515208 === 'undefined') {
+            if (typeof show_12505268 === 'undefined') {
                 document.getElementById('ad-blocker-warning').classList.remove('hidden');
                 document.getElementById('ad-step-title').innerText = "Action Required";
                 btn.classList.add('hidden'); timerEl.innerHTML = '<i class="fa-solid fa-ban text-red-500 text-xl"></i>';
@@ -608,7 +591,7 @@
         function executeAdClick() {
             const btn = document.getElementById('btn-watch-ad'); btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading Ad...`;
             document.getElementById('ad-loader-ring').classList.remove('hidden'); document.getElementById('ad-timer-text').classList.add('hidden');
-            if (typeof show_11515208 === 'function') { show_11515208().then(() => { handleAdSuccess(); }).catch(() => { handleAdSuccess(); }); }
+            if (typeof show_12505268 === 'function') { show_12505268().then(() => { handleAdSuccess(); }).catch(() => { handleAdSuccess(); }); }
         }
 
         function handleAdSuccess() {
