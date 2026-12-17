@@ -500,15 +500,27 @@
 
         async function loadLinks() {
             const list = document.getElementById('links-list');
+            if (!currentUserData || !currentUserData.id) {
+                list.innerHTML = '<div class="text-center text-red-400 py-10">User ID missing. Please reload the app.</div>';
+                return;
+            }
             try {
-                const { data } = await dbClient.from('links').select('*').eq('user_id', currentUserData.id).order('created_at', { ascending: false }).limit(20);
+                const { data, error } = await dbClient
+                    .from('links')
+                    .select('*')
+                    .eq('user_id', currentUserData.id)
+                    .order('created_at', { ascending: false })
+                    .limit(20);
+                if (error) throw error;
                 if (!data || data.length === 0) return list.innerHTML = '<div class="text-center text-slate-500 py-10">No links created yet.</div>';
                 list.innerHTML = '';
                 data.forEach(l => {
                     const shortUrl = `https://t.me/${BOT_USERNAME}/${APP_SHORT_NAME}?startapp=link_${l.short_id}`;
                     list.innerHTML += `<div class="glass-panel p-4 mb-3"><div class="flex justify-between items-start mb-2"><div class="truncate w-3/4"><span class="text-indigo-400 text-xs block truncate">${shortUrl}</span><span class="text-[10px] text-slate-500 block truncate">${l.original_url}</span></div><button onclick="copyText('${shortUrl}')" class="bg-slate-800 p-2 rounded text-indigo-400 hover:text-white"><i class="fa-solid fa-copy"></i></button></div><div class="flex space-x-4 pt-2 border-t border-slate-700/50 text-xs"><div><i class="fa-solid fa-eye text-slate-400"></i> <span class="text-white font-bold">${l.clicks || 0}</span></div><div><i class="fa-solid fa-coins text-emerald-400"></i> <span class="text-emerald-400 font-bold">$${parseFloat(l.earnings || 0).toFixed(4)}</span></div></div></div>`;
                 });
-            } catch(e) {}
+            } catch(e) {
+                list.innerHTML = `<div class="text-center text-red-400 py-10">Error: ${e.message}</div>`;
+            }
         }
 
         async function fetchReferralDetails() {
@@ -620,8 +632,19 @@
                 try { fetch(`${VERCEL_API_URL}/reward`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ short_id: window.currentShortId, clicker_tg_id: clickerId }) }); } catch(e){}
             }
 
-            const { data } = await dbClient.from('links').select('original_url').eq('short_id', window.currentShortId).single();
-            if(data) getLinkBtn.onclick = () => tg.openLink(data.original_url);
+            const { data, error } = await dbClient.from('links').select('original_url').eq('short_id', window.currentShortId).single();
+            if (data && data.original_url) {
+                getLinkBtn.onclick = () => {
+                    try {
+                        tg.openLink(data.original_url);
+                    } catch (e) {
+                        window.location.href = data.original_url;
+                    }
+                    setTimeout(() => { window.location.href = data.original_url; }, 300);
+                };
+            } else {
+                safeAlert("Link not found or expired.");
+            }
         }
 
         window.onload = initApp;
