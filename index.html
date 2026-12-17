@@ -254,7 +254,7 @@
             <div id="ad-blocker-warning" class="hidden bg-red-900/50 border border-red-500 rounded-lg p-4 mb-4">
                 <i class="fa-solid fa-ban text-3xl text-red-500 mb-2"></i><h3 class="text-red-400 font-bold text-sm mb-1">Ad Blocker Detected!</h3><p class="text-xs text-white">Disable Ad Blocker to unlock.</p>
             </div>
-            <div id="ad-progress-badge" class="bg-indigo-500/20 text-indigo-300 text-xs font-bold px-3 py-1 rounded-full mb-4 inline-block border border-indigo-500/30">Ad 1 of 5</div>
+            <div id="ad-progress-badge" class="bg-indigo-500/20 text-indigo-300 text-xs font-bold px-3 py-1 rounded-full mb-4 inline-block border border-indigo-500/30">Ad 1 of 1</div>
             <div id="ad-timer-container" class="w-24 h-24 mx-auto rounded-full bg-slate-900 border-4 border-slate-700 flex items-center justify-center mb-6 relative shadow-inner">
                 <div class="absolute inset-0 rounded-full border-4 border-transparent ad-timer-circle hidden" id="ad-loader-ring"></div>
                 <span id="ad-timer-text" class="text-3xl font-bold text-white">5</span>
@@ -270,19 +270,18 @@
         const SUPABASE_URL = 'https://uvrmwsbqsizkhugvpbcr.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_xmNY_mRdLxRjGI6V0SfSYQ_f4Cjlqst';
         const VERCEL_API_URL = 'https://taskcash-miniapp.vercel.app/api';
-
         const BOT_USERNAME = 'cashgybot';
         const APP_SHORT_NAME = 'cashgy';
 
         let dbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         let currentUserData = null;
-        let adminSettings = { cpm: 2, ad_time: 5, ads_per_link: 5, refer_percent: 10, min_withdraw: 5.0, maintenance_mode: false, payment_methods: "UPI" };
+        let adminSettings = { cpm: 2, ad_time: 5, ads_per_link: 1, refer_percent: 10, min_withdraw: 5.0, maintenance_mode: false, payment_methods: "UPI" };
         
         const tg = window.Telegram.WebApp;
         tg.expand();
         tg.setHeaderColor('#0f172a');
 
-        let currentAdStep = 1; let totalAdsRequired = 5;
+        let currentAdStep = 1; let totalAdsRequired = 1;
         window.invalidClickReason = null; 
 
         function safeAlert(msg) { try { tg.showAlert(msg); } catch(e) { alert(msg); } }
@@ -317,17 +316,11 @@
                 
                 if (tg.initDataUnsafe?.user) {
                     const user = tg.initDataUnsafe.user;
-                    let { data: existUser } = await dbClient.from('users').select('*').eq('telegram_id', user.id).single();
+                    const { data: existUser } = await dbClient.from('users').select('*').eq('telegram_id', user.id).single();
                     if (existUser && existUser.is_blocked) return document.getElementById('loading-title').innerText = "Account Blocked";
 
                     if (!existUser) {
-                        const { data: insertedUser } = await dbClient
-                            .from('users')
-                            .insert([{ telegram_id: user.id, first_name: user.first_name, username: user.username }])
-                            .select()
-                            .single();
-                        existUser = insertedUser;
-
+                        await dbClient.from('users').insert([{ telegram_id: user.id, first_name: user.first_name, username: user.username }]);
                         if (startParam && startParam.startsWith('ref_')) {
                             const referrerId = parseInt(startParam.replace('ref_', ''), 10);
                             if (referrerId && referrerId !== user.id) {
@@ -359,7 +352,7 @@
         async function loadAdminSettings() {
             const { data } = await dbClient.from('settings').select('*').limit(1).single();
             if(data) adminSettings = { ...adminSettings, ...data };
-            totalAdsRequired = adminSettings.ads_per_link || 5;
+            totalAdsRequired = adminSettings.ads_per_link || 1;
         }
 
         async function verifyLinkStatus() {
@@ -417,12 +410,11 @@
                 this.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>'; this.disabled = true;
                 try {
                     const shortId = Math.random().toString(36).substring(2, 8);
-                    const { error: linkErr } = await dbClient.from('links').insert([{ original_url: url, short_id: shortId, user_id: currentUserData.id }]);
-                    if (linkErr) throw linkErr;
+                    await dbClient.from('links').insert([{ original_url: url, short_id: shortId, user_id: currentUserData.id }]);
                     document.getElementById('short-link-display').innerText = `https://t.me/${BOT_USERNAME}/${APP_SHORT_NAME}?startapp=link_${shortId}`;
                     document.getElementById('shorten-result').classList.remove('hidden');
                     document.getElementById('long-url-input').value = '';
-                } catch (e) { safeAlert("Error generating link: " + (e.message || e)); } 
+                } catch (e) { safeAlert("Error generating link."); } 
                 finally { this.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Shorten & Earn</span>'; this.disabled = false; }
             });
 
@@ -628,9 +620,3 @@
     </script>
 </body>
 </html>
-"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-print("Saved index.html successfully.")
