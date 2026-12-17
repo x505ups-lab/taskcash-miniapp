@@ -1,0 +1,8 @@
+{
+"name": "teleshort-api",
+"version": "1.0.0",
+"description": "Backend API for TeleShort",
+"dependencies": {
+"@supabase/supabase-js": "^2.39.0"
+}
+}
